@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>こえの工房｜AIが整えて、声で読む</title>
+<meta name="description" content="文章をAIが「耳で聞きやすい原稿」に整えて、ブラウザの声で読み上げるツールです。">
+<meta property="og:title" content="こえの工房｜AIが整えて、声で読む">
+<meta property="og:description" content="文章をAIが聞きやすく整えて、声で読み上げます。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f6f1e7;
+    --paper: #fffdf8;
+    --ink: #3a3530;
+    --muted: #8a8075;
+    --line: #e4dccd;
+    --main: #2f8f83;
+    --main-d: #23706a;
+    --accent: #f0a35e;
+    --hl: #ffe7b8;
+    --err: #c9584b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--ink);
+    font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+    background:
+      radial-gradient(circle at 10% 0%, #e4f1ec 0, transparent 40%),
+      radial-gradient(circle at 100% 20%, #fbe6d2 0, transparent 35%),
+      var(--bg);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 24px 16px 60px; }
+
+  header { text-align: center; margin-bottom: 22px; }
+  .logo { display: inline-flex; align-items: center; gap: 10px; }
+  .wave { display: inline-flex; gap: 3px; align-items: center; height: 30px; }
+  .wave i { display: block; width: 5px; border-radius: 3px; background: var(--main); animation: wave 1.4s ease-in-out infinite; }
+  .wave i:nth-child(1) { height: 10px; animation-delay: 0s; }
+  .wave i:nth-child(2) { height: 22px; animation-delay: .15s; background: var(--accent); }
+  .wave i:nth-child(3) { height: 30px; animation-delay: .3s; }
+  .wave i:nth-child(4) { height: 18px; animation-delay: .45s; background: var(--accent); }
+  .wave i:nth-child(5) { height: 8px;  animation-delay: .6s; }
+  body:not(.speaking) .wave i { animation-play-state: paused; }
+  @keyframes wave { 0%,100% { transform: scaleY(.5); } 50% { transform: scaleY(1); } }
+  h1 { margin: 0; font-size: 28px; letter-spacing: .08em; }
+  header p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+
+  .card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
+    padding: 18px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(90,70,40,.05);
+  }
+  .step { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 17px; }
+  .num {
+    width: 28px; height: 28px; border-radius: 50%; flex: none;
+    display: grid; place-items: center; font-size: 14px; color: #fff; background: var(--main);
+  }
+  .hint { font-size: 13px; color: var(--muted); margin: -4px 0 10px; line-height: 1.7; }
+
+  textarea {
+    width: 100%; font: inherit; font-size: 16px; line-height: 1.8; color: var(--ink);
+    border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: #fff;
+    resize: vertical;
+  }
+  textarea:focus { outline: 2px solid rgba(47,143,131,.35); border-color: var(--main); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .between { justify-content: space-between; margin-top: 6px; }
+  .count { font-size: 12px; color: var(--muted); }
+  .count.over { color: var(--err); font-weight: 700; }
+
+  .chip {
+    font: inherit; font-size: 13px; cursor: pointer; color: var(--ink);
+    background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px;
+  }
+  .chip:hover { border-color: var(--main); }
+  .chip[aria-pressed="true"] { background: var(--main); border-color: var(--main); color: #fff; }
+
+  .btn {
+    font: inherit; font-size: 16px; font-weight: 700; cursor: pointer;
+    border: none; border-radius: 999px; padding: 12px 22px; color: #fff; background: var(--main);
+    box-shadow: 0 3px 0 var(--main-d);
+  }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--main-d); }
+  .btn:disabled { opacity: .45; cursor: default; transform: none; box-shadow: 0 3px 0 var(--main-d); }
+  .btn.sub { background: #fff; color: var(--main); border: 1px solid var(--main); box-shadow: none; }
+  .btn.small { font-size: 13px; padding: 7px 14px; }
+
+  .styles { margin: 4px 0 14px; }
+  .loading { display: none; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; margin-top: 10px; }
+  .loading.on { display: flex; }
+  .dots span { display: inline-block; width: 7px; height: 7px; margin: 0 2px; border-radius: 50%; background: var(--main); animation: blink 1.2s infinite; }
+  .dots span:nth-child(2) { animation-delay: .2s; }
+  .dots span:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%,80%,100% { opacity: .2; } 40% { opacity: 1; } }
+  .msg { font-size: 14px; margin-top: 10px; line-height: 1.7; }
+  .msg.err { color: var(--err); }
+
+  #result[hidden] { display: none; }
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .compare[hidden] { display: none; }
+  .compare div { border: 1px dashed var(--line); border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.8; white-space: pre-wrap; word-break: break-word; }
+  .compare h3 { margin: 0 0 6px; font-size: 12px; color: var(--muted); }
+  .compare .after { border-color: var(--main); background: #f2faf8; }
+  @media (max-width: 560px) { .compare { grid-template-columns: 1fr; } }
+
+  .which { margin-bottom: 12px; }
+  .ctrl { display: grid; grid-template-columns: 80px 1fr 44px; gap: 8px 10px; align-items: center; font-size: 14px; margin-bottom: 14px; }
+  .ctrl select { font: inherit; font-size: 14px; padding: 7px; border-radius: 10px; border: 1px solid var(--line); background: #fff; grid-column: 2 / 4; min-width: 0; }
+  .ctrl input[type=range] { width: 100%; accent-color: var(--main); }
+  .ctrl output { font-size: 13px; color: var(--muted); text-align: right; }
+  .player { display: flex; gap: 10px; flex-wrap: wrap; }
+  #reader {
+    margin-top: 14px; padding: 14px; border-radius: 12px; background: #fff; border: 1px solid var(--line);
+    font-size: 17px; line-height: 2; min-height: 64px; white-space: pre-wrap; word-break: break-word;
+  }
+  #reader .s { border-radius: 4px; cursor: pointer; transition: background .2s; }
+  #reader .s:hover { background: #f1ede4; }
+  #reader .s.now { background: var(--hl); }
+  #reader .s.done { color: var(--muted); }
+  .empty { color: var(--muted); font-size: 14px; }
+
+  details { font-size: 14px; line-height: 1.8; }
+  summary { cursor: pointer; font-weight: 700; }
+  details p { margin: 8px 0; }
+  .demo-badge { display: inline-block; font-size: 12px; background: var(--accent); color: #fff; border-radius: 999px; padding: 2px 10px; margin-top: 8px; }
+  footer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 24px; line-height: 1.8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      <h1>こえの工房</h1>
+    </div>
+    <p>AIが文章を「耳で聞きやすい原稿」に整えて、声で読み上げます</p>
+    <span class="demo-badge" id="demoBadge" hidden>おためしモード（AIは使わずに見本の動きをします）</span>
+  </header>
+
+  <!-- ① 文章を入れる -->
+  <section class="card">
+    <h2 class="step"><span class="num">1</span>読み上げたい文章を入れる</h2>
+    <textarea id="src" rows="7" placeholder="ここに文章を貼りつけてください（ブログ、メモ、お知らせなど）"></textarea>
+    <div class="row between">
+      <div class="row">
+        <button class="chip" type="button" data-sample="0">見本：お知らせ</button>
+        <button class="chip" type="button" data-sample="1">見本：日記</button>
+        <button class="chip" type="button" id="clear">消す</button>
+      </div>
+      <span class="count" id="count">0 / 1000</span>
+    </div>
+  </section>
+
+  <!-- ② AIで整える -->
+  <section class="card">
+    <h2 class="step"><span class="num">2</span>AIで読み上げ用に整える</h2>
+    <p class="hint">機械の声は、むずかしい漢字や記号を読み間違えがちです。AIが言いかえや区切りを直して、聞きやすい原稿にします。口調も選べます。</p>
+    <div class="row styles" id="styles">
+      <button class="chip" type="button" aria-pressed="true">聞きやすく</button>
+      <button class="chip" type="button" aria-pressed="false">ニュース風</button>
+      <button class="chip" type="button" aria-pressed="false">絵本風</button>
+      <button class="chip" type="button" aria-pressed="false">ラジオDJ風</button>
+      <button class="chip" type="button" aria-pressed="false">やさしい日本語</button>
+    </div>
+    <button class="btn" type="button" id="make">AIに整えてもらう</button>
+    <div class="loading" id="loading"><span class="dots"><span></span><span></span><span></span></span>AIが原稿を書いています…</div>
+    <div class="msg" id="makeMsg"></div>
+
+    <div id="result" hidden>
+      <p class="hint" style="margin-top:14px">できた原稿です。気になるところは直接書きかえられます。</p>
+      <textarea id="script" rows="7"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="btn sub small" type="button" id="toggleCompare">もとの文章とくらべる</button>
+        <button class="btn sub small" type="button" id="copy">原稿をコピー</button>
+      </div>
+      <div class="compare" id="compare" hidden>
+        <div><h3>もとの文章</h3><span id="cmpBefore"></span></div>
+        <div class="after"><h3>AIが整えた原稿</h3><span id="cmpAfter"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ③ 声で聞く -->
+  <section class="card">
+    <h2 class="step"><span class="num">3</span>声で聞く</h2>
+    <div class="row which" id="which">
+      <button class="chip" type="button" data-which="script" aria-pressed="true">AIが整えた原稿</button>
+      <button class="chip" type="button" data-which="src" aria-pressed="false">もとの文章（そのまま）</button>
+    </div>
+    <div class="ctrl">
+      <label for="voice">声</label>
+      <select id="voice"></select>
+      <label for="rate">はやさ</label>
+      <input type="range" id="rate" min="0.6" max="1.6" step="0.1" value="1">
+      <output id="rateOut">1.0</output>
+      <label for="pitch">高さ</label>
+      <input type="range" id="pitch" min="0.6" max="1.6" step="0.1" value="1">
+      <output id="pitchOut">1.0</output>
+    </div>
+    <div class="player">
+      <button class="btn" type="button" id="play">▶ 読み上げる</button>
+      <button class="btn sub" type="button" id="stop" disabled>■ とめる</button>
+    </div>
+    <div class="msg" id="voiceMsg"></div>
+    <div id="reader"><span class="empty">ここに読んでいる文が光って表示されます。文をタップすると、そこから読み上げます。</span></div>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>このツールのしくみ</summary>
+      <p><b>声を出しているのは、あなたのブラウザです。</b>WindowsやスマホにはWebページから使える読み上げの声が入っていて、無料で使えます。声の種類は、使っているパソコンやスマホ、ブラウザによって変わります。</p>
+      <p><b>AIの仕事は「原稿づくり」です。</b>文章をClaude（AI）に送り、読み間違えやすい言葉をひらがなにしたり、長い文を区切ったり、記号を言葉に直したりしてもらっています。</p>
+      <p>Windowsなら <b>Microsoft Edge</b> で開くと、「Nanami」など人に近い自然な声（Natural）が選べることがあります。</p>
+      <p>入れた文章はAIで原稿を作るときだけ送られ、このページやサーバーには保存しません。</p>
+    </details>
+  </section>
+
+  <footer>
+    こえの工房 ／ つくった人：みよえすた<br>
+    AIが作った原稿は、まちがえることがあります。大事な内容は確かめてからお使いください。
+  </footer>
+</div>
+
+<script>
+// ============================================================
+// 設定
+// ============================================================
+const API_URL = "https://animal-shindan-api.miyowesta.workers.dev/yomiage";
+const MAX_CHARS = 1000;   // サーバー側の YOMIAGE_MAX_CHARS と同じにする
+// 公開ページ以外（パソコンで直接開いたとき）や ?demo を付けたときは、AIを使わない「おためしモード」
+const DEMO = location.hostname !== "miyowesta.github.io" || new URLSearchParams(location.search).has("demo");
+
+const SAMPLES = [
+  "【お知らせ】11/23（日）10:00〜16:00、駅前広場で「秋の手づくり市」を開催します！参加費は無料、雨天決行です。出店数は約40店→去年の2倍に。詳細はHPをご覧ください。",
+  "今日は久々に早起きして、近所の公園を散歩した。紅葉が見頃で、思わず何枚も写真を撮ってしまった。帰りに寄ったパン屋さんの新作（栗とほうじ茶のデニッシュ）が美味しくて、明日もまた行きたい。",
+];
+
+const $ = id => document.getElementById(id);
+const src = $("src"), script = $("script");
+let style = "聞きやすく";
+let which = "script";
+
+if (DEMO) $("demoBadge").hidden = false;
+
+// ============================================================
+// ① 文章を入れる
+// ============================================================
+function updateCount() {
+  const n = src.value.length;
+  $("count").textContent = `${n} / ${MAX_CHARS}`;
+  $("count").classList.toggle("over", n > MAX_CHARS);
+}
+src.addEventListener("input", () => { updateCount(); localStorage.setItem("koe-src", src.value); });
+document.querySelectorAll("[data-sample]").forEach(b => b.addEventListener("click", () => {
+  src.value = SAMPLES[b.dataset.sample]; updateCount();
+}));
+$("clear").addEventListener("click", () => { src.value = ""; updateCount(); src.focus(); });
+src.value = localStorage.getItem("koe-src") || "";
+updateCount();
+
+// ============================================================
+// ② AIで整える
+// ============================================================
+document.querySelectorAll("#styles .chip").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#styles .chip").forEach(x => x.setAttribute("aria-pressed", x === b));
+  style = b.textContent;
+}));
+
+$("make").addEventListener("click", async () => {
+  const text = src.value.trim();
+  const msg = $("makeMsg");
+  msg.className = "msg"; msg.textContent = "";
+  if (!text) { msg.className = "msg err"; msg.textContent = "先に①に文章を入れてください。"; return; }
+  if (text.length > MAX_CHARS) { msg.className = "msg err"; msg.textContent = `${MAX_CHARS}文字までにしてください。`; return; }
+
+  $("make").disabled = true; $("loading").classList.add("on");
+  try {
+    const result = DEMO ? await demoScript(text) : await askAI(text);
+    script.value = result;
+    $("result").hidden = false;
+    $("cmpBefore").textContent = text;
+    $("cmpAfter").textContent = result;
+    setWhich("script");
+    msg.textContent = "できました。③で聞いてみましょう。";
+  } catch (e) {
+    msg.className = "msg err";
+    msg.textContent = e.message || "AIにつながりませんでした。時間をおいて、もう一度お試しください。";
+  } finally {
+    $("make").disabled = false; $("loading").classList.remove("on");
+  }
+});
+
+async function askAI(text) {
+  let res;
+  try {
+    res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, style }),
+    });
+  } catch {
+    throw new Error("AIにつながりませんでした。時間をおいて、もう一度お試しください。");
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.script) throw new Error(data.error || "原稿を作れませんでした。もう一度お試しください。");
+  return data.script;
+}
+
+// おためしモード：AIを使わずに、かんたんな置きかえだけをする
+async function demoScript(text) {
+  await new Promise(r => setTimeout(r, 900));
+  return text
+    .replace(/【(.+?)】/g, "$1。\n")
+    .replace(/(\d+)\/(\d+)/g, "$1月$2日")
+    .replace(/（(.)）/g, "、$1曜日、")
+    .replace(/〜/g, "から")
+    .replace(/→/g, "。これは、")
+    .replace(/！/g, "。")
+    .replace(/HP/g, "ホームページ")
+    + "\n（おためしモードの見本です。公開ページではAIが整えます）";
+}
+
+$("toggleCompare").addEventListener("click", () => {
+  $("cmpAfter").textContent = script.value;
+  $("compare").hidden = !$("compare").hidden;
+  $("toggleCompare").textContent = $("compare").hidden ? "もとの文章とくらべる" : "くらべるのをとじる";
+});
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(script.value); $("copy").textContent = "コピーしました"; }
+  catch { script.select(); document.execCommand("copy"); $("copy").textContent = "コピーしました"; }
+  setTimeout(() => $("copy").textContent = "原稿をコピー", 1500);
+});
+
+// ============================================================
+// ③ 声で聞く（ブラウザの読み上げ機能 speechSynthesis）
+// ============================================================
+const synth = window.speechSynthesis;
+let voices = [];
+let sentences = [];   // 読む文のリスト
+let index = 0;        // 今読んでいる文の番号
+let playing = false;
+let current = null;   // 読んでいる途中の発話（消えないように持っておく）
+
+function setWhich(w) {
+  which = w;
+  document.querySelectorAll("#which .chip").forEach(x => x.setAttribute("aria-pressed", x.dataset.which === w));
+  stop();
+  renderReader();
+}
+document.querySelectorAll("#which .chip").forEach(b => b.addEventListener("click", () => setWhich(b.dataset.which)));
+script.addEventListener("input", () => { if (which === "script") { stop(); renderReader(); } });
+src.addEventListener("input", () => { if (which === "src") { stop(); renderReader(); } });
+
+function textToRead() {
+  return (which === "script" ? script.value : src.value).trim();
+}
+
+// 文ごとに分ける（長い文をまとめて読ませると、途中で止まるブラウザがあるため）
+function splitSentences(text) {
+  const parts = text.match(/[^。！？!?\n]+[。！？!?]*\n*|\n+/g) || [];
+  return parts;
+}
+
+function renderReader() {
+  const reader = $("reader");
+  const text = textToRead();
+  reader.innerHTML = "";
+  if (!text) {
+    reader.innerHTML = `<span class="empty">${which === "script" ? "②でAIに原稿を作ってもらうと、ここに表示されます。" : "①に文章を入れると、ここに表示されます。"}</span>`;
+    sentences = [];
+    return;
+  }
+  sentences = splitSentences(text);
+  sentences.forEach((s, i) => {
+    const span = document.createElement("span");
+    span.className = "s"; span.textContent = s; span.dataset.i = i;
+    span.addEventListener("click", () => { if (s.trim()) { stop(); index = i; play(); } });
+    reader.appendChild(span);
+  });
+}
+
+function loadVoices() {
+  voices = synth ? synth.getVoices().filter(v => v.lang.replace("_", "-").toLowerCase().startsWith("ja")) : [];
+  // 自然な声（Natural / Online）を上に並べる
+  voices.sort((a, b) => score(b) - score(a));
+  const sel = $("voice");
+  const keep = sel.value || localStorage.getItem("koe-voice");
+  sel.innerHTML = "";
+  voices.forEach(v => {
+    const o = document.createElement("option");
+    o.value = v.name;
+    o.textContent = v.name.replace(/^Microsoft /, "").replace(/ - Japanese \(Japan\)/, "") + (/natural|online/i.test(v.name) ? "（自然な声）" : "");
+    sel.appendChild(o);
+  });
+  if (keep && voices.some(v => v.name === keep)) sel.value = keep;
+  $("voiceMsg").className = voices.length ? "msg" : "msg err";
+  $("voiceMsg").textContent = !synth
+    ? "このブラウザは読み上げに対応していません。Chrome、Edge、Safari などでお試しください。"
+    : voices.length || !voicesReady ? "" : "日本語の声が見つかりませんでした。ブラウザを変えるか、少し待ってからページを開きなおしてください。";
+}
+function score(v) { return (/natural/i.test(v.name) ? 2 : 0) + (/online|google/i.test(v.name) ? 1 : 0); }
+let voicesReady = false;   // 声の一覧は少し遅れて届くことがあるので、すぐには「ない」と言わない
+setTimeout(() => { voicesReady = true; loadVoices(); }, 1500);
+if (synth) {
+  loadVoices();
+  synth.addEventListener("voiceschanged", loadVoices);
+} else loadVoices();
+$("voice").addEventListener("change", () => localStorage.setItem("koe-voice", $("voice").value));
+
+["rate", "pitch"].forEach(id => $(id).addEventListener("input", () => {
+  $(id + "Out").textContent = Number($(id).value).toFixed(1);
+}));
+
+function mark() {
+  document.querySelectorAll("#reader .s").forEach((el, i) => {
+    el.classList.toggle("now", i === index && playing);
+    el.classList.toggle("done", i < index && playing);
+  });
+  const now = document.querySelector("#reader .s.now");
+  if (now) now.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+function speakNext() {
+  if (!playing) return;
+  while (index < sentences.length && !sentences[index].trim()) index++;   // 空行はとばす
+  if (index >= sentences.length) { stop(); return; }
+  mark();
+  const u = new SpeechSynthesisUtterance(sentences[index].trim());
+  const v = voices.find(v => v.name === $("voice").value);
+  if (v) u.voice = v;
+  u.lang = "ja-JP";
+  u.rate = Number($("rate").value);
+  u.pitch = Number($("pitch").value);
+  u.onend = () => { if (current !== u) return; index++; speakNext(); };
+  u.onerror = e => {
+    if (current !== u || e.error === "interrupted" || e.error === "canceled") return;
+    $("voiceMsg").className = "msg err"; $("voiceMsg").textContent = "読み上げが止まりました。もう一度お試しください。";
+    stop();
+  };
+  current = u;
+  synth.speak(u);
+}
+
+function play() {
+  if (!synth) return;
+  renderReaderIfNeeded();
+  if (!sentences.length) {
+    $("voiceMsg").className = "msg err";
+    $("voiceMsg").textContent = which === "script" ? "先に②で原稿を作るか、「もとの文章」を選んでください。" : "先に①に文章を入れてください。";
+    return;
+  }
+  if (index >= sentences.length) index = 0;
+  synth.cancel();
+  playing = true;
+  document.body.classList.add("speaking");
+  $("play").disabled = true; $("stop").disabled = false;
+  $("voiceMsg").textContent = "";
+  speakNext();
+}
+function renderReaderIfNeeded() { if (!document.querySelector("#reader .s")) renderReader(); }
+
+function stop() {
+  playing = false; current = null;
+  if (synth) synth.cancel();
+  document.body.classList.remove("speaking");
+  $("play").disabled = false; $("stop").disabled = true;
+  mark();
+  index = 0;
+}
+
+$("play").addEventListener("click", () => { index = 0; play(); });
+$("stop").addEventListener("click", stop);
+
+renderReader();
+</script>
+</body>
+</html>
