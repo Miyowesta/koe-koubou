@@ -122,6 +122,13 @@
   #reader .s.done { color: var(--muted); }
   .empty { color: var(--muted); font-size: 14px; }
 
+  .new { display: inline-block; font-size: 11px; color: #fff; background: var(--accent); border-radius: 999px; padding: 2px 8px; margin-left: 4px; vertical-align: middle; }
+  #koeResult[hidden] { display: none; }
+  #koeResult { margin-top: 14px; padding: 14px; border-radius: 12px; background: #f2faf8; border: 1px solid var(--main); }
+  #koeResult audio { width: 100%; }
+  .dl { display: inline-block; margin-top: 10px; text-decoration: none; }
+  .credit { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .credit a { color: var(--main); }
   .dict-list { list-style: none; padding: 0; margin: 0 0 10px; display: flex; flex-direction: column; gap: 6px; }
   .dict-list li { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px 6px 12px; font-size: 15px; }
   .dict-list .arrow { color: var(--muted); }
@@ -131,10 +138,29 @@
   .dict-add { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 8px; align-items: center; }
   .dict-add input { font: inherit; font-size: 15px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); min-width: 0; }
   .dict-add input:focus { outline: 2px solid rgba(47,143,131,.35); border-color: var(--main); }
-  .new { display: inline-block; font-size: 11px; color: #fff; background: var(--accent); border-radius: 999px; padding: 2px 8px; margin-left: 4px; vertical-align: middle; }
+  .keep { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); margin-top: 10px; cursor: pointer; }
+  .keep input { width: 16px; height: 16px; accent-color: var(--main); }
+  .caution { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+  .style-desc { font-size: 13px; color: var(--ink); background: #f7f3ea; border-radius: 10px; padding: 8px 12px; margin: -4px 0 14px; }
+  .player-box { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: #fff; }
+  .pl-head { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; margin-bottom: 10px; }
+  .pl-head b { font-size: 15px; }
+  .pl-head span { color: var(--muted); font-size: 13px; }
+  .bar { height: 8px; border-radius: 999px; background: #ece6da; overflow: hidden; }
+  .bar div { height: 100%; width: 0; background: var(--main); border-radius: 999px; transition: width .3s; }
+  .pl-time { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin: 6px 0 12px; font-variant-numeric: tabular-nums; }
+  .pl-btns { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+  .round {
+    width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--main); background: #fff; color: var(--main);
+    font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+  .round:disabled { opacity: .35; cursor: default; }
+  #play { min-width: 150px; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline: 3px solid rgba(47,143,131,.5); outline-offset: 2px; }
   details { font-size: 14px; line-height: 1.8; }
   summary { cursor: pointer; font-weight: 700; }
-  details p { margin: 8px 0; }
+  details p, details li { margin: 6px 0; }
+  details ul { padding-left: 1.2em; margin: 8px 0; }
   .demo-badge[hidden] { display: none; }
   .demo-badge { display: inline-block; font-size: 12px; background: var(--accent); color: #fff; border-radius: 999px; padding: 2px 10px; margin-top: 8px; }
   footer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 24px; line-height: 1.8; }
@@ -163,6 +189,8 @@
       </div>
       <span class="count" id="count">0 / 1000</span>
     </div>
+    <label class="keep"><input type="checkbox" id="keep">この端末のブラウザに、入力した文章を保存する（初期設定はOFF）</label>
+    <p class="caution">個人情報や、会社の機密情報などは入力しないでください。（<a href="#privacy">文章の取り扱いについて</a>）</p>
   </section>
 
   <!-- 読み辞書 -->
@@ -182,14 +210,18 @@
   <!-- ② AIで整える -->
   <section class="card">
     <h2 class="step"><span class="num">2</span>AIで読み上げ用に整える</h2>
-    <p class="hint">機械の声は、むずかしい漢字や記号を読み間違えがちです。AIが言いかえや区切りを直して、聞きやすい原稿にします。口調も選べます。</p>
+    <p class="hint">機械の声は、むずかしい漢字や記号を読み間違えがちです。AIが読み方や区切りを直して、聞きやすい原稿にします。使い道に合わせてスタイルを選べます。どのスタイルでも、数字・日付・金額・名前は変えないように頼んでいます。</p>
     <div class="row styles" id="styles">
-      <button class="chip" type="button" aria-pressed="true">聞きやすく</button>
+      <button class="chip" type="button" aria-pressed="true">忠実読み上げ</button>
+      <button class="chip" type="button" aria-pressed="false">聞きやすく</button>
       <button class="chip" type="button" aria-pressed="false">ニュース風</button>
-      <button class="chip" type="button" aria-pressed="false">絵本風</button>
+      <button class="chip" type="button" aria-pressed="false">絵本・朗読風</button>
       <button class="chip" type="button" aria-pressed="false">ラジオDJ風</button>
+      <button class="chip" type="button" aria-pressed="false">YouTube風</button>
+      <button class="chip" type="button" aria-pressed="false">学習・解説風</button>
       <button class="chip" type="button" aria-pressed="false">やさしい日本語</button>
     </div>
+    <p class="style-desc" id="styleDesc"></p>
     <button class="btn" type="button" id="make">AIに整えてもらう</button>
     <div class="loading" id="loading"><span class="dots"><span></span><span></span><span></span></span>AIが原稿を書いています…</div>
     <div class="msg" id="makeMsg"></div>
@@ -225,12 +257,39 @@
       <input type="range" id="pitch" min="0.6" max="1.6" step="0.1" value="1">
       <output id="pitchOut">1.0</output>
     </div>
-    <div class="player">
-      <button class="btn" type="button" id="play">▶ 読み上げる</button>
-      <button class="btn sub" type="button" id="stop" disabled>■ とめる</button>
+    <div class="player-box" aria-label="読み上げプレイヤー">
+      <div class="pl-head"><b id="plTitle">AIが整えた原稿</b><span id="plSub">はやさ 1.0倍</span></div>
+      <div class="bar" role="progressbar" aria-label="読み上げの進み具合" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="plBarWrap"><div id="plBar"></div></div>
+      <div class="pl-time"><span id="plNow">約 0:00</span><span id="plCount">文章 0 / 0</span><span id="plTotal">約 0:00</span></div>
+      <div class="pl-btns">
+        <button class="round" type="button" id="prev" aria-label="前の文へ" title="前の文へ">◀◀</button>
+        <button class="btn" type="button" id="play">▶ 読み上げる</button>
+        <button class="round" type="button" id="next" aria-label="次の文へ" title="次の文へ">▶▶</button>
+        <button class="round" type="button" id="stop" aria-label="とめて最初にもどる" title="とめて最初にもどる" disabled>■</button>
+      </div>
     </div>
     <div class="msg" id="voiceMsg"></div>
     <div id="reader"><span class="empty">ここに読んでいる文が光って表示されます。文をタップすると、そこから読み上げます。</span></div>
+  </section>
+
+  <!-- ④ AIの声（第2段階） -->
+  <section class="card" id="koeCard">
+    <h2 class="step"><span class="num">4</span>AIの声で聞く・MP3で保存<span class="new">NEW</span></h2>
+    <p class="hint">声のAI（ElevenLabs）が、人に近い声で読み上げます。③で選んだ文章（AIが整えた原稿／もとの文章）を読みます。できた音声はMP3で保存できます。1回1000文字までです。</p>
+    <div class="row" id="koeVoices">
+      <button class="chip" type="button" aria-pressed="true">女性の声</button>
+      <button class="chip" type="button" aria-pressed="false">男性の声</button>
+    </div>
+    <div style="margin-top:12px">
+      <button class="btn" type="button" id="koeMake">AIの声で作る</button>
+    </div>
+    <div class="loading" id="koeLoading"><span class="dots"><span></span><span></span><span></span></span>声を作っています…（長い文章だと少しかかります）</div>
+    <div class="msg" id="koeMsg"></div>
+    <div id="koeResult" hidden>
+      <audio id="koeAudio" controls></audio>
+      <a class="btn sub small dl" id="koeDl" download="koe.mp3">MP3を保存</a>
+    </div>
+    <p class="credit">AI音声：<a href="https://elevenlabs.io/" target="_blank" rel="noopener">ElevenLabs</a>（無料枠の範囲で動かしているので、月の上限に達すると使えなくなることがあります）</p>
   </section>
 
   <section class="card">
@@ -239,12 +298,27 @@
       <p><b>声を出しているのは、あなたのブラウザです。</b>WindowsやスマホにはWebページから使える読み上げの声が入っていて、無料で使えます。声の種類は、使っているパソコンやスマホ、ブラウザによって変わります。</p>
       <p><b>AIの仕事は「原稿づくり」です。</b>文章をClaude（AI）に送り、読み間違えやすい言葉をひらがなにしたり、長い文を区切ったり、記号を言葉に直したりしてもらっています。</p>
       <p>Windowsなら <b>Microsoft Edge</b> で開くと、「Nanami」など人に近い自然な声（Natural）が選べることがあります。</p>
-      <p>入れた文章はAIで原稿を作るときだけ送られ、このページやサーバーには保存しません。</p>
+      <p><b>④のAIの声</b>は、ElevenLabs という声のAIに文章を送って、MP3を作ってもらっています。③のブラウザの声と聞きくらべてみてください。</p>
+    </details>
+  </section>
+
+  <section class="card" id="privacy">
+    <details>
+      <summary>文章の取り扱いについて</summary>
+      <ul>
+        <li>「AIに整えてもらう」を押すと、文章を外部のAIサービス（Anthropic社のClaude）に送ります。</li>
+        <li class="koe-only">④の「AIの声で作る」を押すと、文章を外部の音声合成サービス（ElevenLabs）に送ります。</li>
+        <li>③のブラウザの声でも、選ぶ声によっては、ブラウザの会社の音声合成サービスに文章が送られる場合があります（名前に「Online」「Google」などがつく声）。端末の中だけで読み上げたいときは、それ以外の声を選んでください。</li>
+        <li>このサイトの中継サーバーは、送られた文章を保存しません。使いすぎを防ぐため、IPアドレスごとの「その日の利用回数」だけを記録し、2日で自動で消します。外部サービスでの扱いは、それぞれの会社の方針によります。</li>
+        <li>入力した文章の保存は、初期設定ではOFFです。①でONにしたときだけ、この端末のブラウザの中に保存します。読み辞書も、この端末のブラウザの中に保存します。</li>
+        <li>個人情報や、会社の機密情報などの入力はお控えください。</li>
+      </ul>
+      <p>AIの利用回数：原稿づくりは1日10回まで<span class="koe-only">、AIの声は1日5回まで</span>です。ブラウザの声での読み上げは、回数に関係なく使えます。</p>
     </details>
   </section>
 
   <footer>
-    こえの工房 ／ つくった人：みよえすた<br>
+    こえの工房 ／ つくった人：みよえすた<span class="koe-only"> ／ AI音声：ElevenLabs</span><br>
     AIが作った原稿は、まちがえることがあります。大事な内容は確かめてからお使いください。
   </footer>
 </div>
@@ -256,6 +330,7 @@
 const API_URL = "https://animal-shindan-api.miyowesta.workers.dev/yomiage";
 const MAX_CHARS = 1000;   // サーバー側の YOMIAGE_MAX_CHARS と同じにする
 // 公開ページ以外（パソコンで直接開いたとき）や ?demo を付けたときは、AIを使わない「おためしモード」
+const KOE_ENABLED = false;   // ④ AIの声（ElevenLabs）を使うとき true。使わないときは false にすると④が消える
 const DEMO = location.hostname !== "miyowesta.github.io" || new URLSearchParams(location.search).has("demo");
 
 const SAMPLES = [
@@ -265,10 +340,24 @@ const SAMPLES = [
 
 const $ = id => document.getElementById(id);
 const src = $("src"), script = $("script");
-let style = "聞きやすく";
+let style = "忠実読み上げ";
+const STYLE_DESC = {
+  "忠実読み上げ": "言い回しも文の順番も元のまま。読み方（ひらがな・記号・数字）と区切りだけを直します。お仕事の文書や、正確さが大事なときに。",
+  "聞きやすく": "内容はそのままに、自然な話し言葉に整えます。",
+  "ニュース風": "アナウンサーが読むような、落ち着いた報道原稿にします。",
+  "絵本・朗読風": "読み聞かせのような、やさしくゆったりした語り口にします。",
+  "ラジオDJ風": "明るく親しみやすい会話調にします。",
+  "YouTube風": "動画のナレーションのように、テンポよく語りかける原稿にします。",
+  "学習・解説風": "話の順番を整理して、説明するような口調にします（情報は足しません）。",
+  "やさしい日本語": "むずかしい言葉を、かんたんな言葉と短い文にします。",
+};
 let which = "script";
 
 if (DEMO) $("demoBadge").hidden = false;
+if (!KOE_ENABLED) {
+  $("koeCard").hidden = true;
+  document.querySelectorAll(".koe-only").forEach(el => el.remove());
+}
 
 // ============================================================
 // ① 文章を入れる
@@ -278,13 +367,49 @@ function updateCount() {
   $("count").textContent = `${n} / ${MAX_CHARS}`;
   $("count").classList.toggle("over", n > MAX_CHARS);
 }
-src.addEventListener("input", () => { updateCount(); localStorage.setItem("koe-src", src.value); });
+// 文章の保存：初期設定はOFF。チェックを入れたときだけ、このブラウザに保存する
+const SRC_KEY = "koe-src", KEEP_KEY = "koe-keep";
+function keeping() { return $("keep").checked; }
+function saveSrc() {
+  try {
+    if (keeping() && src.value) localStorage.setItem(SRC_KEY, src.value);
+    else localStorage.removeItem(SRC_KEY);
+  } catch {}
+}
+$("keep").checked = localStorage.getItem(KEEP_KEY) === "1";
+if (keeping()) src.value = localStorage.getItem(SRC_KEY) || "";
+else localStorage.removeItem(SRC_KEY);   // 前の版で自動保存された文章が残っていたら消す
+$("keep").addEventListener("change", () => {
+  if (keeping()) localStorage.setItem(KEEP_KEY, "1"); else localStorage.removeItem(KEEP_KEY);
+  saveSrc();
+});
+
+src.addEventListener("input", () => {
+  updateCount(); saveSrc();
+  if (!src.value.trim()) resetScript();   // 原文を消したら、原稿もリセット
+});
 document.querySelectorAll("[data-sample]").forEach(b => b.addEventListener("click", () => {
-  src.value = SAMPLES[b.dataset.sample]; updateCount();
+  src.value = SAMPLES[b.dataset.sample]; updateCount(); saveSrc(); resetScript();
 }));
-$("clear").addEventListener("click", () => { src.value = ""; updateCount(); src.focus(); });
-src.value = localStorage.getItem("koe-src") || "";
+$("clear").addEventListener("click", () => {
+  src.value = ""; updateCount();
+  try { localStorage.removeItem(SRC_KEY); } catch {}   // 保存した文章も消す
+  resetScript();
+  src.focus();
+});
 updateCount();
+
+// AIが作った原稿・くらべる表示・読み上げ・AIの声を、まっさらにもどす
+function resetScript() {
+  script.value = "";
+  $("result").hidden = true;
+  $("compare").hidden = true;
+  $("toggleCompare").textContent = "もとの文章とくらべる";
+  $("cmpBefore").textContent = ""; $("cmpAfter").textContent = "";
+  $("makeMsg").textContent = "";
+  stop(); renderReader();
+  if (typeof resetKoe === "function") resetKoe();
+}
 
 // ============================================================
 // 読み辞書：「書き方 → 読み方」を登録して、必ず置きかえる
@@ -360,7 +485,9 @@ renderDict();
 document.querySelectorAll("#styles .chip").forEach(b => b.addEventListener("click", () => {
   document.querySelectorAll("#styles .chip").forEach(x => x.setAttribute("aria-pressed", x === b));
   style = b.textContent;
+  $("styleDesc").textContent = STYLE_DESC[style];
 }));
+$("styleDesc").textContent = STYLE_DESC[style];
 
 $("make").addEventListener("click", async () => {
   const raw = src.value.trim();
@@ -381,7 +508,8 @@ $("make").addEventListener("click", async () => {
     msg.textContent = "できました。③で聞いてみましょう。";
   } catch (e) {
     msg.className = "msg err";
-    msg.textContent = e.message || "AIにつながりませんでした。時間をおいて、もう一度お試しください。";
+    msg.textContent = (e.message || "AIにつながりませんでした。時間をおいて、もう一度お試しください。")
+      + (/もとの文章/.test(e.message || "") ? "" : "（③で「もとの文章」を選ぶと、AIなしでそのまま読み上げられます）");
   } finally {
     $("make").disabled = false; $("loading").classList.remove("on");
   }
@@ -466,15 +594,17 @@ function renderReader() {
   if (!text) {
     reader.innerHTML = `<span class="empty">${which === "script" ? "②でAIに原稿を作ってもらうと、ここに表示されます。" : "①に文章を入れると、ここに表示されます。"}</span>`;
     sentences = [];
+    updateProgress();
     return;
   }
   sentences = splitSentences(text);
   sentences.forEach((s, i) => {
     const span = document.createElement("span");
     span.className = "s"; span.textContent = s; span.dataset.i = i;
-    span.addEventListener("click", () => { if (s.trim()) { stop(); index = i; play(); } });
+    span.addEventListener("click", () => { if (s.trim()) { index = i; play(); } });
     reader.appendChild(span);
   });
+  updateProgress();
 }
 
 function loadVoices() {
@@ -487,7 +617,9 @@ function loadVoices() {
   voices.forEach(v => {
     const o = document.createElement("option");
     o.value = v.name;
-    o.textContent = v.name.replace(/^Microsoft /, "").replace(/ - Japanese \(Japan\)/, "") + (/natural|online/i.test(v.name) ? "（自然な声）" : "");
+    const online = !v.localService || /online|google/i.test(v.name);
+    o.textContent = v.name.replace(/^Microsoft /, "").replace(/ - Japanese \(Japan\)/, "")
+      + (/natural/i.test(v.name) ? "（自然な声）" : "") + (online ? "［オンライン］" : "［端末内］");
     sel.appendChild(o);
   });
   if (keep && voices.some(v => v.name === keep)) sel.value = keep;
@@ -507,15 +639,47 @@ $("voice").addEventListener("change", () => localStorage.setItem("koe-voice", $(
 
 ["rate", "pitch"].forEach(id => $(id).addEventListener("input", () => {
   $(id + "Out").textContent = Number($(id).value).toFixed(1);
+  updateProgress();
 }));
 
+// ---- プレイヤーの状態 ----
+//   playing：読んでいる / paused：一時停止中（index の文から再開できる）
+let paused = false;
+const CHARS_PER_SEC = 7;   // 日本語の読み上げは、はやさ1.0で1秒に7文字くらい（時間はあくまで目安）
+
+function realIdx() { return sentences.map((s, i) => s.trim() ? i : -1).filter(i => i >= 0); }
+function fmt(sec) { sec = Math.round(sec); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; }
+
+function updateProgress() {
+  const list = realIdx();
+  const total = list.length;
+  const pos = list.filter(i => i < index).length;            // 読み終わった文の数
+  const active = playing || paused;
+  const cps = CHARS_PER_SEC * Number($("rate").value);
+  const allChars = list.reduce((n, i) => n + sentences[i].trim().length, 0);
+  const doneChars = list.filter(i => i < index).reduce((n, i) => n + sentences[i].trim().length, 0);
+  $("plTitle").textContent = which === "script" ? "AIが整えた原稿" : "もとの文章（そのまま）";
+  $("plSub").textContent = `はやさ ${Number($("rate").value).toFixed(1)}倍`;
+  $("plCount").textContent = `文章 ${total ? Math.min(active ? pos + 1 : 0, total) : 0} / ${total}`;
+  $("plNow").textContent = `約 ${fmt(active ? doneChars / cps : 0)}`;
+  $("plTotal").textContent = `約 ${fmt(allChars / cps)}`;
+  const pct = allChars ? Math.round((active ? doneChars : 0) / allChars * 100) : 0;
+  $("plBar").style.width = pct + "%";
+  $("plBarWrap").setAttribute("aria-valuenow", pct);
+  $("play").textContent = playing ? "❚❚ 一時停止" : paused ? "▶ 再開" : "▶ 読み上げる";
+  $("prev").disabled = !total; $("next").disabled = !total;
+  $("stop").disabled = !active;
+}
+
 function mark() {
+  const active = playing || paused;
   document.querySelectorAll("#reader .s").forEach((el, i) => {
-    el.classList.toggle("now", i === index && playing);
-    el.classList.toggle("done", i < index && playing);
+    el.classList.toggle("now", i === index && active);
+    el.classList.toggle("done", i < index && active);
   });
   const now = document.querySelector("#reader .s.now");
   if (now) now.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  updateProgress();
 }
 
 function speakNext() {
@@ -539,6 +703,7 @@ function speakNext() {
   synth.speak(u);
 }
 
+// index の文から読みはじめる
 function play() {
   if (!synth) return;
   renderReaderIfNeeded();
@@ -548,26 +713,121 @@ function play() {
     return;
   }
   if (index >= sentences.length) index = 0;
-  synth.cancel();
-  playing = true;
+  current = null; synth.cancel();
+  playing = true; paused = false;
   document.body.classList.add("speaking");
-  $("play").disabled = true; $("stop").disabled = false;
   $("voiceMsg").textContent = "";
   speakNext();
 }
 function renderReaderIfNeeded() { if (!document.querySelector("#reader .s")) renderReader(); }
 
-function stop() {
-  playing = false; current = null;
+// 一時停止：今の文で止めて、再開するとその文の頭から読む
+//   （ブラウザの pause/resume はスマホで不安定なので、止めて読みなおす方式にしている）
+function pause() {
+  playing = false; paused = true; current = null;
   if (synth) synth.cancel();
   document.body.classList.remove("speaking");
-  $("play").disabled = false; $("stop").disabled = true;
   mark();
-  index = 0;
 }
 
-$("play").addEventListener("click", () => { index = 0; play(); });
+function stop() {
+  playing = false; paused = false; current = null;
+  if (synth) synth.cancel();
+  document.body.classList.remove("speaking");
+  index = 0;
+  mark();
+}
+
+// 前後の文へ移動（読んでいる途中ならそこから続けて読む）
+function jump(step) {
+  const list = realIdx();
+  if (!list.length) return;
+  let pos = list.findIndex(i => i >= index);
+  if (pos < 0) pos = list.length - 1;
+  if (!(playing || paused) && step > 0) pos = -1;   // 止まっているときの「次へ」は1文目から
+  pos = Math.max(0, Math.min(list.length - 1, pos + step));
+  index = list[pos];
+  if (playing) play();
+  else { paused = true; mark(); }
+}
+
+$("play").addEventListener("click", () => {
+  if (playing) pause();
+  else play();   // 一時停止中なら続きから、止まっていれば最初から（index=0）
+});
 $("stop").addEventListener("click", stop);
+$("prev").addEventListener("click", () => jump(-1));
+$("next").addEventListener("click", () => jump(1));
+
+// ============================================================
+// ④ AIの声（ElevenLabs）で MP3 を作る（第2段階）
+// ============================================================
+const KOE_URL = "https://animal-shindan-api.miyowesta.workers.dev/koe";
+const KOE_MAX = 1000;   // サーバー側の KOE_MAX_CHARS と同じにする
+let koeVoice = "女性の声";
+let koeUrl = null;      // 作ったMP3（ページの中だけに置く）
+let koeKey = "";        // 同じ文章・同じ声なら作りなおさない（無料枠の節約）
+
+document.querySelectorAll("#koeVoices .chip").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#koeVoices .chip").forEach(x => x.setAttribute("aria-pressed", x === b));
+  koeVoice = b.textContent;
+}));
+
+function resetKoe() {
+  if (koeUrl) URL.revokeObjectURL(koeUrl);
+  koeUrl = null; koeKey = "";
+  $("koeAudio").removeAttribute("src"); $("koeAudio").load();
+  $("koeResult").hidden = true; $("koeMsg").textContent = "";
+}
+
+$("koeMake").addEventListener("click", async () => {
+  const msg = $("koeMsg");
+  msg.className = "msg"; msg.textContent = "";
+  const text = textToRead();
+  if (!text) {
+    msg.className = "msg err";
+    msg.textContent = which === "script" ? "先に②で原稿を作るか、③で「もとの文章」を選んでください。" : "先に①に文章を入れてください。";
+    return;
+  }
+  if (text.length > KOE_MAX) { msg.className = "msg err"; msg.textContent = `AIの声は1回${KOE_MAX}文字までです（今は${text.length}文字）。`; return; }
+  if (DEMO) { msg.className = "msg err"; msg.textContent = "AIの声は公開ページでだけ使えます（おためしモードでは動きません）。"; return; }
+
+  const key = koeVoice + "\n" + text;
+  if (key === koeKey && koeUrl) { $("koeAudio").play(); return; }
+
+  stop();   // ③のブラウザの声が鳴っていたら止める
+  $("koeMake").disabled = true; $("koeLoading").classList.add("on");
+  try {
+    let res;
+    try {
+      res = await fetch(KOE_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, voice: koeVoice }),
+      });
+    } catch {
+      throw new Error("声のAIにつながりませんでした。時間をおいて、もう一度お試しください。");
+    }
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || "声を作れませんでした。もう一度お試しください。");
+    }
+    const blob = await res.blob();
+    if (koeUrl) URL.revokeObjectURL(koeUrl);
+    koeUrl = URL.createObjectURL(blob);
+    koeKey = key;
+    $("koeAudio").src = koeUrl;
+    $("koeDl").href = koeUrl;
+    $("koeDl").download = `koe-${new Date().toISOString().slice(0, 10)}.mp3`;
+    $("koeResult").hidden = false;
+    $("koeAudio").play().catch(() => {});
+    msg.textContent = "できました。▶で聞けます。";
+  } catch (e) {
+    msg.className = "msg err"; msg.textContent = e.message;
+  } finally {
+    $("koeMake").disabled = false; $("koeLoading").classList.remove("on");
+  }
+});
 
 renderReader();
 </script>
