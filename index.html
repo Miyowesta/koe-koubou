@@ -122,6 +122,16 @@
   #reader .s.done { color: var(--muted); }
   .empty { color: var(--muted); font-size: 14px; }
 
+  .dict-list { list-style: none; padding: 0; margin: 0 0 10px; display: flex; flex-direction: column; gap: 6px; }
+  .dict-list li { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px 6px 12px; font-size: 15px; }
+  .dict-list .arrow { color: var(--muted); }
+  .dict-list .to { color: var(--main); font-weight: 700; }
+  .dict-list .del { margin-left: auto; font: inherit; font-size: 12px; cursor: pointer; border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 999px; padding: 3px 10px; }
+  .dict-list .del:hover { color: var(--err); border-color: var(--err); }
+  .dict-add { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 8px; align-items: center; }
+  .dict-add input { font: inherit; font-size: 15px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); min-width: 0; }
+  .dict-add input:focus { outline: 2px solid rgba(47,143,131,.35); border-color: var(--main); }
+  .new { display: inline-block; font-size: 11px; color: #fff; background: var(--accent); border-radius: 999px; padding: 2px 8px; margin-left: 4px; vertical-align: middle; }
   details { font-size: 14px; line-height: 1.8; }
   summary { cursor: pointer; font-weight: 700; }
   details p { margin: 8px 0; }
@@ -153,6 +163,20 @@
       </div>
       <span class="count" id="count">0 / 1000</span>
     </div>
+  </section>
+
+  <!-- 読み辞書 -->
+  <section class="card">
+    <h2 class="step"><span class="num" style="background:var(--accent)">辞</span>読み辞書<span class="new">NEW</span></h2>
+    <p class="hint">AIでも読みがゆれる言葉は、ここに「書き方 → 読み方」を登録しておくと、AIに送る前と、読み上げる直前に必ず置きかえます。登録はこのブラウザに保存されます。</p>
+    <ul class="dict-list" id="dictList"></ul>
+    <div class="dict-add">
+      <input id="dictFrom" maxlength="30" placeholder="書き方（例：手づくり市）">
+      <span class="arrow">→</span>
+      <input id="dictTo" maxlength="30" placeholder="読み方（例：てづくりいち）">
+      <button class="btn small" type="button" id="dictAdd">登録</button>
+    </div>
+    <div class="msg" id="dictMsg"></div>
   </section>
 
   <!-- ② AIで整える -->
@@ -263,6 +287,74 @@ src.value = localStorage.getItem("koe-src") || "";
 updateCount();
 
 // ============================================================
+// 読み辞書：「書き方 → 読み方」を登録して、必ず置きかえる
+//   AIは毎回ちがう答えを出すことがあるので、確実にしたい言葉はここで直す
+// ============================================================
+const DICT_KEY = "koe-dict";
+const DICT_MAX = 50;
+let dict = loadDict();
+
+function loadDict() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DICT_KEY));
+    if (Array.isArray(d)) return d.filter(e => e && typeof e.from === "string" && typeof e.to === "string");
+  } catch {}
+  return [{ from: "手づくり市", to: "てづくりいち" }];   // はじめから入っている見本
+}
+function saveDict() { localStorage.setItem(DICT_KEY, JSON.stringify(dict)); }
+
+// 文章に辞書を当てはめる（長い言葉から先に置きかえる：「手づくり市」を「市」より先に）
+function applyDict(text) {
+  [...dict].sort((a, b) => b.from.length - a.from.length).forEach(e => {
+    if (e.from && !e.to.includes(e.from)) text = text.split(e.from).join(e.to);
+  });
+  return text;
+}
+
+function renderDict() {
+  const list = $("dictList");
+  list.innerHTML = "";
+  if (!dict.length) {
+    list.innerHTML = `<li class="empty" style="border-style:dashed">まだ登録がありません</li>`;
+    return;
+  }
+  dict.forEach((e, i) => {
+    const li = document.createElement("li");
+    const from = document.createElement("span"); from.textContent = e.from;
+    const arrow = document.createElement("span"); arrow.className = "arrow"; arrow.textContent = "→";
+    const to = document.createElement("span"); to.className = "to"; to.textContent = e.to;
+    const del = document.createElement("button"); del.className = "del"; del.type = "button"; del.textContent = "消す";
+    del.addEventListener("click", () => { dict.splice(i, 1); saveDict(); renderDict(); dictChanged(); });
+    li.append(from, arrow, to, del);
+    list.appendChild(li);
+  });
+}
+
+$("dictAdd").addEventListener("click", () => {
+  const from = $("dictFrom").value.trim(), to = $("dictTo").value.trim();
+  const msg = $("dictMsg");
+  msg.className = "msg err";
+  if (!from || !to) { msg.textContent = "「書き方」と「読み方」の両方を入れてください。"; return; }
+  if (from === to) { msg.textContent = "書き方と読み方が同じです。"; return; }
+  if (to.includes(from)) { msg.textContent = "読み方の中に、書き方と同じ言葉を入れないでください。"; return; }
+  const same = dict.findIndex(e => e.from === from);
+  if (same >= 0) dict[same].to = to;
+  else {
+    if (dict.length >= DICT_MAX) { msg.textContent = `登録は${DICT_MAX}こまでです。使わないものを消してください。`; return; }
+    dict.push({ from, to });
+  }
+  saveDict(); renderDict(); dictChanged();
+  $("dictFrom").value = ""; $("dictTo").value = ""; $("dictFrom").focus();
+  msg.className = "msg";
+  msg.textContent = same >= 0 ? `「${from}」の読み方を変えました。` : `「${from}」→「${to}」を登録しました。`;
+});
+[$("dictFrom"), $("dictTo")].forEach(el => el.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); $("dictAdd").click(); }
+}));
+function dictChanged() { if (typeof stop === "function" && which === "script") { stop(); renderReader(); } }
+renderDict();
+
+// ============================================================
 // ② AIで整える
 // ============================================================
 document.querySelectorAll("#styles .chip").forEach(b => b.addEventListener("click", () => {
@@ -271,7 +363,8 @@ document.querySelectorAll("#styles .chip").forEach(b => b.addEventListener("clic
 }));
 
 $("make").addEventListener("click", async () => {
-  const text = src.value.trim();
+  const raw = src.value.trim();
+  const text = applyDict(raw);   // 読み辞書を先に当てる（AIには直したあとの文章を送る）
   const msg = $("makeMsg");
   msg.className = "msg"; msg.textContent = "";
   if (!text) { msg.className = "msg err"; msg.textContent = "先に①に文章を入れてください。"; return; }
@@ -280,10 +373,10 @@ $("make").addEventListener("click", async () => {
   $("make").disabled = true; $("loading").classList.add("on");
   try {
     const result = DEMO ? await demoScript(text) : await askAI(text);
-    script.value = result;
+    script.value = applyDict(result);   // AIの原稿にも念のためもう一度当てる
     $("result").hidden = false;
-    $("cmpBefore").textContent = text;
-    $("cmpAfter").textContent = result;
+    $("cmpBefore").textContent = raw;
+    $("cmpAfter").textContent = script.value;
     setWhich("script");
     msg.textContent = "できました。③で聞いてみましょう。";
   } catch (e) {
@@ -355,8 +448,9 @@ document.querySelectorAll("#which .chip").forEach(b => b.addEventListener("click
 script.addEventListener("input", () => { if (which === "script") { stop(); renderReader(); } });
 src.addEventListener("input", () => { if (which === "src") { stop(); renderReader(); } });
 
+// 読み上げる文章（「AIが整えた原稿」には読み辞書を当てる。「もとの文章」はくらべる用なのでそのまま）
 function textToRead() {
-  return (which === "script" ? script.value : src.value).trim();
+  return which === "script" ? applyDict(script.value).trim() : src.value.trim();
 }
 
 // 文ごとに分ける（長い文をまとめて読ませると、途中で止まるブラウザがあるため）
